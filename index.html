@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeFi Screener — Aggregators • Vaults • Lending/Borrow</title>
+  <style>
+    :root{
+      --bg:#07080b;
+      --panel:#0c0f14;
+      --panel2:#0a0d12;
+      --text:#e9eef6;
+      --muted:#9aa7b7;
+      --line:#1a2330;
+      --accent:#5eead4;
+      --accent2:#60a5fa;
+      --bad:#fb7185;
+      --good:#34d399;
+      --warn:#fbbf24;
+      --shadow: 0 10px 30px rgba(0,0,0,.45);
+      --radius: 16px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 800px at 15% 10%, rgba(96,165,250,.12), transparent 60%),
+        radial-gradient(900px 700px at 80% 25%, rgba(94,234,212,.10), transparent 55%),
+        radial-gradient(900px 700px at 60% 90%, rgba(251,113,133,.08), transparent 55%),
+        var(--bg);
+      color:var(--text);
+    }
+
+    .wrap{
+      max-width: 1200px;
+      margin: 20px auto 48px;
+      padding: 0 14px;
+    }
+
+    header{
+      display:flex;
+      gap:12px;
+      align-items:stretch;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-bottom: 12px;
+    }
+
+    .title{
+      display:flex; flex-direction:column; gap:4px;
+      padding: 14px 16px;
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(12,15,20,.92), rgba(10,13,18,.92));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      flex: 1 1 520px;
+      min-width: 280px;
+    }
+    .title h1{ margin:0; font-size: 18px; letter-spacing:.2px; }
+    .title .sub{ color:var(--muted); font-size: 12px; line-height: 1.35; }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      align-items:stretch;
+      flex: 0 0 auto;
+    }
+
+    .btn{
+      border:1px solid var(--line);
+      background: rgba(12,15,20,.92);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor:pointer;
+      box-shadow: var(--shadow);
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      user-select:none;
+      transition: transform .08s ease, border-color .15s ease;
+      min-height: 46px;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: rgba(94,234,212,.35); }
+    .btn:active{ transform: translateY(0px); }
+    .pill{
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(94,234,212,.25);
+      color: var(--accent);
+      background: rgba(94,234,212,.06);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:12px;
+    }
+
+    .panel{
+      border:1px solid var(--line);
+      background: rgba(12,15,20,.86);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    .tabs{
+      display:flex;
+      gap:8px;
+      padding: 10px;
+      border-bottom:1px solid var(--line);
+      background: rgba(10,13,18,.7);
+      flex-wrap:wrap;
+    }
+
+    .tab{
+      border:1px solid var(--line);
+      background: rgba(12,15,20,.9);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 999px;
+      cursor:pointer;
+      font-size: 12px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      transition: border-color .15s ease, transform .08s ease;
+      user-select:none;
+    }
+    .tab:hover{ transform: translateY(-1px); border-color: rgba(96,165,250,.4); }
+    .tab.active{
+      border-color: rgba(94,234,212,.55);
+      box-shadow: 0 0 0 2px rgba(94,234,212,.12) inset;
+    }
+
+    .controls{
+      padding: 12px 12px 4px;
+      display:grid;
+      grid-template-columns: 1.2fr 0.9fr 0.9fr 0.9fr 0.9fr;
+      gap:10px;
+    }
+
+    @media (max-width: 920px){
+      .controls{ grid-template-columns: 1fr 1fr; }
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      min-width: 0;
+    }
+    .field label{
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .field input, .field select{
+      width:100%;
+      border:1px solid var(--line);
+      background: rgba(7,8,11,.65);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 10px;
+      outline:none;
+      min-height: 40px;
+    }
+    .field input::placeholder{ color: rgba(154,167,183,.6); }
+    .field input:focus, .field select:focus{
+      border-color: rgba(94,234,212,.45);
+      box-shadow: 0 0 0 3px rgba(94,234,212,.10);
+    }
+
+    .meta{
+      padding: 8px 12px 12px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .meta .right{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .badge{
+      border:1px solid var(--line);
+      background: rgba(7,8,11,.45);
+      padding: 6px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+    }
+    .badge strong{ color: var(--text); font-weight: 600; }
+
+    .tableWrap{
+      overflow:auto;
+      border-top:1px solid var(--line);
+      background: rgba(7,8,11,.35);
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width: 920px; /* force horizontal scroll on small screens */
+      font-size: 12px;
+    }
+    th, td{
+      padding: 10px 10px;
+      border-bottom:1px solid rgba(26,35,48,.7);
+      white-space:nowrap;
+    }
+    th{
+      position:sticky;
+      top:0;
+      z-index:2;
+      background: rgba(10,13,18,.92);
+      text-align:left;
+      font-size: 11px;
+      letter-spacing:.25px;
+      color: var(--muted);
+      border-bottom:1px solid var(--line);
+    }
+    tr:hover td{ background: rgba(96,165,250,.05); }
+    .num{ text-align:right; font-variant-numeric: tabular-nums; }
+    .muted{ color: var(--muted); }
+    .good{ color: var(--good); }
+    .bad{ color: var(--bad); }
+    .warn{ color: var(--warn); }
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(96,165,250,.25);
+      background: rgba(96,165,250,.06);
+      color: #cfe3ff;
+      font-size: 11px;
+    }
+    .chip.vault{
+      border-color: rgba(94,234,212,.25);
+      background: rgba(94,234,212,.06);
+      color: #c8fff7;
+    }
+    .chip.lend{
+      border-color: rgba(251,191,36,.22);
+      background: rgba(251,191,36,.06);
+      color: #ffe9b5;
+    }
+
+    .statusBar{
+      padding: 10px 12px;
+      border-top:1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      background: rgba(10,13,18,.65);
+    }
+    .spinner{
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(154,167,183,.25);
+      border-top-color: rgba(94,234,212,.8);
+      animation: spin .9s linear infinite;
+      display:inline-block;
+    }
+    @keyframes spin{ to{ transform:rotate(360deg);} }
+    .error{
+      color: var(--bad);
+    }
+    .note{
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px 12px 12px;
+      line-height: 1.45;
+    }
+    a{ color: var(--accent2); text-decoration:none; }
+    a:hover{ text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>DeFi Screener</h1>
+        <div class="sub">
+          Aggregators (DEX overview) • Vault-style Yield Pools • Lending/Borrow Rates — powered by DefiLlama public endpoints.
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnRefresh" title="Refresh data">
+          <span>Refresh</span>
+          <span class="pill" id="lastUpdated">—</span>
+        </button>
+        <button class="btn" id="btnReset" title="Reset filters">
+          Reset Filters
+        </button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="tabs">
+          <div class="tab active" data-tab="agg">⚡ Aggregators</div>
+          <div class="tab" data-tab="vaults">🏦 Vaults</div>
+          <div class="tab" data-tab="lending">📈 Lending / Borrow</div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="field">
+            <label>Search (project / symbol / chain)</label>
+            <input id="q" placeholder="e.g. aave, usdc, arbitrum, uniswap" />
+          </div>
+
+          <div class="field">
+            <label>Chain</label>
+            <select id="chain">
+              <option value="">All</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Min TVL (USD)</label>
+            <input id="minTvl" type="number" min="0" step="1000" placeholder="e.g. 1000000" />
+          </div>
+
+          <div class="field">
+            <label>Sort by</label>
+            <select id="sortBy">
+              <option value="tvlUsd">TVL (desc)</option>
+              <option value="apy">APY (desc)</option>
+              <option value="volume24h">Volume 24h (desc)</option>
+              <option value="apyBaseBorrow">Borrow APY (desc)</option>
+              <option value="apyBase">Lend APY Base (desc)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Limit</label>
+            <select id="limit">
+              <option>50</option>
+              <option selected>100</option>
+              <option>200</option>
+              <option>500</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="meta">
+          <div id="metaLeft">Ready.</div>
+          <div class="right">
+            <span class="badge">Showing: <strong id="count">0</strong></span>
+            <span class="badge">Tab: <strong id="tabName">Aggregators</strong></span>
+          </div>
+        </div>
+
+        <div class="tableWrap">
+          <table>
+            <thead id="thead"></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="statusBar">
+          <div id="status">
+            <span class="muted">Idle.</span>
+          </div>
+          <div class="muted">
+            Tip: on mobile, scroll horizontally on the table.
+          </div>
+        </div>
+
+        <div class="note">
+          <b>Notes:</b>
+          <ul>
+            <li>“Vaults” here means yield pools tagged like vault/yield strategies in DefiLlama yields data.</li>
+            <li>APY can include incentives; check “Base vs Reward” columns.</li>
+            <li>This is a read-only screener (no wallet, no trades).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---- Endpoints (public) ----
+  // Yields pools dataset: https://yields.llama.fi/pools  (open API used in research docs)
+  // DEX overview: https://api.llama.fi/overview/dexs
+  // Borrow rates: (commonly exposed as yields poolsBorrow; if this changes, code will show error)
+  const ENDPOINTS = {
+    dexsOverview: "https://api.llama.fi/overview/dexs?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true&dataType=dailyVolume",
+    yieldsPools: "https://yields.llama.fi/pools",
+    yieldsBorrow: "https://yields.llama.fi/poolsBorrow"
+  };
+
+  const state = {
+    tab: "agg",               // agg | vaults | lending
+    data: {
+      agg: [],
+      pools: [],
+      borrow: []
+    },
+    chains: new Set(),
+    lastUpdated: null,
+    loading: false,
+    error: null
+  };
+
+  // ---- DOM ----
+  const $ = (id) => document.getElementById(id);
+  const tabs = Array.from(document.querySelectorAll(".tab"));
+  const thead = $("thead");
+  const tbody = $("tbody");
+
+  const elQ = $("q");
+  const elChain = $("chain");
+  const elMinTvl = $("minTvl");
+  const elSortBy = $("sortBy");
+  const elLimit = $("limit");
+
+  const elStatus = $("status");
+  const elMetaLeft = $("metaLeft");
+  const elCount = $("count");
+  const elTabName = $("tabName");
+  const elLastUpdated = $("lastUpdated");
+
+  $("btnRefresh").addEventListener("click", () => refreshAll(true));
+  $("btnReset").addEventListener("click", () => {
+    elQ.value = "";
+    elChain.value = "";
+    elMinTvl.value = "";
+    elSortBy.value = "tvlUsd";
+    elLimit.value = "100";
+    render();
+  });
+
+  [elQ, elChain, elMinTvl, elSortBy, elLimit].forEach(el => {
+    el.addEventListener("input", () => render());
+    el.addEventListener("change", () => render());
+  });
+
+  tabs.forEach(t => t.addEventListener("click", () => {
+    tabs.forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    state.tab = t.dataset.tab;
+    elTabName.textContent = t.textContent.replace(/^[^A-Za-z]+/, "").trim();
+    // Adjust sort defaults per tab
+    if (state.tab === "agg") elSortBy.value = "volume24h";
+    if (state.tab === "vaults") elSortBy.value = "apy";
+    if (state.tab === "lending") elSortBy.value = "apyBaseBorrow";
+    render();
+  }));
+
+  // ---- Helpers ----
+  const fmtNum = (n, d=0) => {
+    const x = Number(n);
+    if (!isFinite(x)) return "—";
+    return x.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
+  };
+  const fmtUsd = (n) => {
+    const x = Number(n);
+    if (!isFinite(x)) return "—";
+    if (x >= 1e9) return "$" + fmtNum(x/1e9, 2) + "B";
+    if (x >= 1e6) return "$" + fmtNum(x/1e6, 2) + "M";
+    if (x >= 1e3) return "$" + fmtNum(x/1e3, 2) + "K";
+    return "$" + fmtNum(x, 0);
+  };
+  const fmtPct = (n) => {
+    const x = Number(n);
+    if (!isFinite(x)) return "—";
+    const s = (x >= 0 ? "" : "") + fmtNum(x, 2) + "%";
+    return s;
+  };
+  const lower = (s) => (s ?? "").toString().toLowerCase();
+
+  function setStatus({loading=false, text="Idle.", error=null}) {
+    state.loading = loading;
+    state.error = error;
+    if (loading) {
+      elStatus.innerHTML = `<span class="spinner"></span> <span class="muted">${text}</span>`;
+    } else if (error) {
+      elStatus.innerHTML = `<span class="error">✖ ${error}</span> <span class="muted">${text}</span>`;
+    } else {
+      elStatus.innerHTML = `<span class="muted">${text}</span>`;
+    }
+  }
+
+  async function safeFetchJson(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    return res.json();
+  }
+
+  function rebuildChainOptions() {
+    const prev = elChain.value;
+    const chains = Array.from(state.chains).sort((a,b) => a.localeCompare(b));
+    elChain.innerHTML = `<option value="">All</option>` + chains.map(c => `<option value="${c}">${c}</option>`).join("");
+    if (chains.includes(prev)) elChain.value = prev;
+  }
+
+  // ---- Data loaders ----
+  async function refreshAll(force=false) {
+    try {
+      setStatus({loading:true, text:"Fetching Defi data…"});
+      state.error = null;
+
+      const [dexs, pools, borrow] = await Promise.allSettled([
+        safeFetchJson(ENDPOINTS.dexsOverview),
+        safeFetchJson(ENDPOINTS.yieldsPools),
+        safeFetchJson(ENDPOINTS.yieldsBorrow)
+      ]);
+
+      // Aggregators (DEX overview)
+      if (dexs.status === "fulfilled") {
+        // Expect shape: { protocols: [ { name, volume24h, volume7d, change_1d, ... } ], ... }
+        const p = dexs.value?.protocols ?? [];
+        state.data.agg = p.map(x => ({
+          name: x.name,
+          chains: x.chains || [],
+          volume24h: x.volume24h,
+          volume7d: x.volume7d,
+          change_1d: x.change_1d,
+          change_7d: x.change_7d
+        }));
+        (p || []).forEach(x => (x.chains || []).forEach(ch => state.chains.add(ch)));
+      } else {
+        console.warn("DEX overview failed:", dexs.reason);
+      }
+
+      // Pools (vaults + general yields)
+      if (pools.status === "fulfilled") {
+        const d = pools.value?.data ?? [];
+        state.data.pools = d;
+        d.forEach(x => state.chains.add(x.chain));
+      } else {
+        console.warn("Yields pools failed:", pools.reason);
+      }
+
+      // Borrow rates
+      if (borrow.status === "fulfilled") {
+        const d = borrow.value?.data ?? [];
+        state.data.borrow = d;
+        d.forEach(x => state.chains.add(x.chain));
+      } else {
+        console.warn("Borrow pools failed:", borrow.reason);
+      }
+
+      rebuildChainOptions();
+
+      state.lastUpdated = new Date();
+      elLastUpdated.textContent = state.lastUpdated.toLocaleString();
+
+      // If borrow endpoint is not available, show a friendly hint in status
+      if (borrow.status !== "fulfilled") {
+        setStatus({
+          loading:false,
+          text:"Loaded. (Borrow endpoint failed — some environments expose it differently.)",
+          error: null
+        });
+      } else {
+        setStatus({loading:false, text:"Loaded."});
+      }
+
+      render();
+    } catch (e) {
+      setStatus({loading:false, text:"Could not load data.", error: e.message || String(e)});
+      render();
+    }
+  }
+
+  // ---- Renderers ----
+  function render() {
+    const q = lower(elQ.value.trim());
+    const chain = elChain.value;
+    const minTvl = Number(elMinTvl.value || 0);
+    const sortBy = elSortBy.value;
+    const limit = Number(elLimit.value || 100);
+
+    let rows = [];
+    let columns = [];
+
+    if (state.tab === "agg") {
+      columns = [
+        { key:"name", label:"Aggregator / DEX", align:"left" },
+        { key:"chains", label:"Chains", align:"left" },
+        { key:"volume24h", label:"Volume 24h", align:"right" },
+        { key:"volume7d", label:"Volume 7d", align:"right" },
+        { key:"change_1d", label:"Δ 1d", align:"right" },
+        { key:"change_7d", label:"Δ 7d", align:"right" }
+      ];
+
+      rows = (state.data.agg || [])
+        .filter(x => {
+          const text = `${x.name} ${(x.chains||[]).join(" ")}`;
+          if (q && !lower(text).includes(q)) return false;
+          if (chain && !(x.chains||[]).includes(chain)) return false;
+          return true;
+        })
+        .map(x => ({
+          ...x,
+          chains: (x.chains || []).slice(0,5).join(", ") + ((x.chains||[]).length>5 ? "…" : "")
+        }));
+
+    } else if (state.tab === "vaults") {
+      columns = [
+        { key:"project", label:"Project", align:"left" },
+        { key:"symbol", label:"Symbol", align:"left" },
+        { key:"chain", label:"Chain", align:"left" },
+        { key:"poolMeta", label:"Type", align:"left" },
+        { key:"tvlUsd", label:"TVL", align:"right" },
+        { key:"apy", label:"APY", align:"right" },
+        { key:"apyBase", label:"Base", align:"right" },
+        { key:"apyReward", label:"Reward", align:"right" }
+      ];
+
+      rows = (state.data.pools || [])
+        .filter(x => {
+          // Heuristic "vault-like": poolMeta contains Vault / Strategy / Yield / Auto / Lend-Borrow-Farm etc.
+          const meta = lower(x.poolMeta || "");
+          const isVaultish =
+            meta.includes("vault") ||
+            meta.includes("strategy") ||
+            meta.includes("auto") ||
+            meta.includes("yield") ||
+            meta.includes("delta") ||
+            meta.includes("lend-borrow-farm");
+
+          if (!isVaultish) return false;
+
+          const text = `${x.project} ${x.symbol} ${x.chain} ${x.poolMeta || ""}`;
+          if (q && !lower(text).includes(q)) return false;
+          if (chain && x.chain !== chain) return false;
+          if (minTvl && Number(x.tvlUsd || 0) < minTvl) return false;
+          return true;
+        })
+        .map(x => ({
+          project: x.project,
+          symbol: x.symbol,
+          chain: x.chain,
+          poolMeta: x.poolMeta || "Vault",
+          tvlUsd: x.tvlUsd,
+          apy: x.apy,
+          apyBase: x.apyBase,
+          apyReward: x.apyReward
+        }));
+
+    } else if (state.tab === "lending") {
+      columns = [
+        { key:"project", label:"Project", align:"left" },
+        { key:"symbol", label:"Asset", align:"left" },
+        { key:"chain", label:"Chain", align:"left" },
+        { key:"ltv", label:"LTV", align:"right" },
+        { key:"totalSupplyUsd", label:"Supply", align:"right" },
+        { key:"totalBorrowUsd", label:"Borrowed", align:"right" },
+        { key:"apyBase", label:"Lend APY", align:"right" },
+        { key:"apyBaseBorrow", label:"Borrow APY", align:"right" },
+        { key:"apyReward", label:"Lend Reward", align:"right" },
+        { key:"apyRewardBorrow", label:"Borrow Reward", align:"right" }
+      ];
+
+      rows = (state.data.borrow || [])
+        .filter(x => {
+          const text = `${x.project} ${x.symbol} ${x.chain}`;
+          if (q && !lower(text).includes(q)) return false;
+          if (chain && x.chain !== chain) return false;
+          const tvlLike = Number(x.totalSupplyUsd || x.tvlUsd || 0);
+          if (minTvl && tvlLike < minTvl) return false;
+          return true;
+        })
+        .map(x => ({
+          project: x.project,
+          symbol: x.symbol,
+          chain: x.chain,
+          ltv: x.ltv,
+          totalSupplyUsd: x.totalSupplyUsd,
+          totalBorrowUsd: x.totalBorrowUsd,
+          apyBase: x.apyBase,
+          apyBaseBorrow: x.apyBaseBorrow,
+          apyReward: x.apyReward,
+          apyRewardBorrow: x.apyRewardBorrow
+        }));
+    }
+
+    // Sort
+    const sortKey = sortBy;
+    rows.sort((a,b) => {
+      const av = Number(a[sortKey]);
+      const bv = Number(b[sortKey]);
+      const aOk = isFinite(av);
+      const bOk = isFinite(bv);
+      if (aOk && bOk) return bv - av;
+      if (aOk) return -1;
+      if (bOk) return 1;
+      return 0;
+    });
+
+    rows = rows.slice(0, limit);
+
+    // Header
+    thead.innerHTML = "<tr>" + columns.map(c => `<th class="${c.align === "right" ? "num" : ""}">${c.label}</th>`).join("") + "</tr>";
+
+    // Body
+    tbody.innerHTML = rows.map(r => {
+      return "<tr>" + columns.map(c => {
+        const v = r[c.key];
+        let cell = "—";
+
+        if (c.key === "tvlUsd" || c.key === "totalSupplyUsd" || c.key === "totalBorrowUsd" || c.key === "volume24h" || c.key === "volume7d") {
+          cell = fmtUsd(v);
+          return `<td class="num">${cell}</td>`;
+        }
+
+        if (c.key === "apy" || c.key === "apyBase" || c.key === "apyReward" || c.key === "apyBaseBorrow" || c.key === "apyRewardBorrow" || c.key === "change_1d" || c.key === "change_7d") {
+          const x = Number(v);
+          if (!isFinite(x)) cell = "—";
+          else cell = fmtPct(x);
+
+          let cls = "num";
+          if (isFinite(x)) cls += (x >= 0 ? " good" : " bad");
+          // reward borrow can be negative (incentives) so keep color logic
+          return `<td class="${cls}">${cell}</td>`;
+        }
+
+        if (c.key === "ltv") {
+          const x = Number(v);
+          cell = isFinite(x) ? fmtNum(x, 2) : "—";
+          return `<td class="num">${cell}</td>`;
+        }
+
+        if (c.key === "poolMeta") {
+          const meta = String(v || "—");
+          const cls = lower(meta).includes("lend") ? "chip lend" : "chip vault";
+          return `<td><span class="${cls}">${meta}</span></td>`;
+        }
+
+        if (c.key === "project" || c.key === "name") {
+          cell = String(v ?? "—");
+          return `<td><b>${cell}</b></td>`;
+        }
+
+        cell = String(v ?? "—");
+        return `<td>${cell}</td>`;
+      }).join("") + "</tr>";
+    }).join("");
+
+    elCount.textContent = String(rows.length);
+
+    // Meta line
+    const tabLabel = state.tab === "agg" ? "Aggregators" : (state.tab === "vaults" ? "Vaults" : "Lending/Borrow");
+    const chainTxt = chain ? ` • chain=${chain}` : "";
+    const tvlTxt = minTvl ? ` • minTVL=$${fmtNum(minTvl,0)}` : "";
+    const qTxt = q ? ` • q="${q}"` : "";
+    elMetaLeft.textContent = `${tabLabel}: showing top ${rows.length}${chainTxt}${tvlTxt}${qTxt}`;
+
+    if (!state.lastUpdated) elLastUpdated.textContent = "—";
+  }
+
+  // init
+  refreshAll(true);
+})();
+</script>
+</body>
+</html>
